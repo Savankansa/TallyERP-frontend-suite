@@ -1,0 +1,9 @@
+<RESPONSE>
+    <CREATED>0</CREATED>
+    <ALTERED>0</ALTERED>
+    <ERRORS>1</ERRORS>
+
+    <LINEERROR>
+        Ledger already exists
+    </LINEERROR>
+</RESPONSE>

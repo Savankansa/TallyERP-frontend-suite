@@ -1,0 +1,19 @@
+<ENVELOPE>
+    <BODY>
+        <DATA>
+            <COLLECTION>
+
+                <VOUCHER>
+                    <DATE>20261210</DATE>
+                    <AMOUNT>1000</AMOUNT>
+                </VOUCHER>
+
+                <VOUCHER>
+                    <DATE>20261211</DATE>
+                    <AMOUNT>2000</AMOUNT>
+                </VOUCHER>
+
+            </COLLECTION>
+        </DATA>
+    </BODY>
+</ENVELOPE>
