@@ -29,31 +29,52 @@
             border-radius: 4px;
             background-color: hsl(251, 77%, 90%);
         }
+        button {
+    margin: 5px;
+    padding: 10px 15px;
+    cursor: pointer;
+}
+
+#message {
+    margin-top: 20px;
+    padding: 10px;
+    border: 1px solid black;
+}
     </style>
 </head>
 
 <body>
     <main>
         <div class="info">
-            <h1>Inline Javascript</h1>
+            <h1>Tally ERP Dashboard</h1>
 
-            <p>
-                you can write Javascript directly inside an HTML document using the
-                <code>script</code> element. The element can be added in the
-                <code>head</code> section or inside the <code>body</code> element.
-            </p>
-        </div>
+            <h2>Ledgers</h2>
+            <button>View Ledgers</button>
+
+            <h2>Stock Items</h2>
+            <button>View Stock Items</button>
+            <button>Create Stock Item</button>
+
+            <h2>Sales Invoice</h2>
+            <button>Create Sales Invoice</button>
+
+            <h2>Payments</h2>
+            <button>Record Payment</button>
+
+            <div id="message">
+    Ready
+</div>
+
+<button id="successBtn">
+    Test Success
+</button>
+
+<button id="errorBtn">
+    Test Error
+</button>
+</div>
     </main>
 
-    <script>
-        const allcode = document.querySelectorAll("code");
-
-        for (let item of allcode) {
-            item.innerHTML = `<${item.innerHTML}>`;
-        }
-    </script>
-
     <script type="module" src="./script.js"></script>
-
 </body>
 </html>

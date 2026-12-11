@@ -74,3 +74,32 @@ const stockXml = `
 const parsedStockItem = parseStockItem(stockXml);
 
 console.log("Parsed Stock Item:", parsedStockItem);
+
+const message =
+    document.getElementById("message");
+
+const successBtn =
+    document.getElementById("successBtn");
+
+const errorBtn =
+    document.getElementById("errorBtn");
+
+if (successBtn) {
+    successBtn.addEventListener(
+        "click",
+        () => {
+            message.innerHTML =
+                "Success: Operation completed";
+        }
+    );
+}
+
+if (errorBtn) {
+    errorBtn.addEventListener(
+        "click",
+        () => {
+            message.innerHTML =
+                "Error: Operation failed";
+        }
+    );
+}
