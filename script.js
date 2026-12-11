@@ -8,6 +8,7 @@ import "./failureTests.js";
 import "./queueTests.js";
 import "./inventoryTests.js";
 import "./salesInvoiceTests.js";
+import "./paymentReceiptTests.js";
 
 const everydayPack = new Backpack(
     "everyday backpack",
