@@ -1,0 +1,17 @@
+<ENVELOPE>
+    <BODY>
+        <DATA>
+            <COLLECTION>
+
+                <LEDGER NAME="Cash">
+                    <PARENT>Current Assets</PARENT>
+                </LEDGER>
+
+                <LEDGER NAME="Sales">
+                    <PARENT>Sales Accounts</PARENT>
+                </LEDGER>
+
+            </COLLECTION>
+        </DATA>
+    </BODY>
+</ENVELOPE>

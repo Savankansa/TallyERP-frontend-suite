@@ -1,52 +1,59 @@
 <!DOCTYPE html>
 <html lang="en">
-    <head>
-        <meta charset="UTF-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <title>Inline Javascript</title>
-        <style>
-            main {
-                display: flex;
-                width: 100%;
-                height: 100vh;
-                justify-content: center;
-                align-items: center;
-            }
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Inline Javascript</title>
 
-            .info {
-                max-width: 50rem;
-                margin: 1rem;
-                padding: 0.5rem 2rem 1rem;
-                border: 3px solid black;
-                font-size: 1.4rem;
-                line-height: 1.3;
-                text-align: center;
-            }
+    <style>
+        main {
+            display: flex;
+            width: 100%;
+            height: 100vh;
+            justify-content: center;
+            align-items: center;
+        }
 
-            code {
-                padding: 2px 4px;
-                border-radius: 4px;
-                background-color: hsl(251, 77%, 90%);
-            }
-        </style>
-    </head>
-    <body>
-        <main>
-            <div class="info">
-                <h1>Inline Javascript</h1>
-                <p>
-                    you can write Javascript directly inside an HTML document using the <code>script</code>
-                    element. The element can be added in the <code>head</code> section or inside the <code>body</code> element.
-                </p>
-            </div>
-        </main>
+        .info {
+            max-width: 50rem;
+            margin: 1rem;
+            padding: 0.5rem 2rem 1rem;
+            border: 3px solid black;
+            font-size: 1.4rem;
+            line-height: 1.3;
+            text-align: center;
+        }
 
-        <script>
-            const allcode = document.querySelectorAll("code");
+        code {
+            padding: 2px 4px;
+            border-radius: 4px;
+            background-color: hsl(251, 77%, 90%);
+        }
+    </style>
+</head>
 
-            for( let item of allcode){
-                item.innerHTML = `&lt;${item.innerHTML}&gt;`;
-            }
-        </script>
-    </body>
+<body>
+    <main>
+        <div class="info">
+            <h1>Inline Javascript</h1>
+
+            <p>
+                you can write Javascript directly inside an HTML document using the
+                <code>script</code> element. The element can be added in the
+                <code>head</code> section or inside the <code>body</code> element.
+            </p>
+        </div>
+    </main>
+
+    <script>
+        const allcode = document.querySelectorAll("code");
+
+        for (let item of allcode) {
+            item.innerHTML = `<${item.innerHTML}>`;
+        }
+    </script>
+
+    <script type="module" src="./script.js"></script>
+
+</body>
 </html>
