@@ -1,20 +1,17 @@
 function handleTallyResponse(response) {
-
     if (response.errors > 0) {
-
-        console.error(
-            "Tally Error:",
-            response.lineError
-        );
-
-        return false;
+        return {
+            status: 400,
+            success: false,
+            error: response.lineError || "Tally import failed"
+        };
     }
 
-    console.log(
-        "Tally Request Successful"
-    );
-
-    return true;
+    return {
+        status: 200,
+        success: true,
+        message: "Tally request successful"
+    };
 }
 
 export default handleTallyResponse;
