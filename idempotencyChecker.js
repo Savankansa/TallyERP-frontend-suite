@@ -1,9 +1,19 @@
-const processedRequests =
-    new Set();
+const processedRequests = new Set();
 
-function isDuplicateRequest(
-    requestId
-) {
+export function generateIdempotencyKey(record) {
+
+    return [
+        record.type || "",
+        record.invoiceNumber || "",
+        record.voucherNumber || "",
+        record.partyName || "",
+        record.amount || "",
+        record.date || ""
+    ].join("|");
+
+}
+
+export function isDuplicateRequest(requestId) {
 
     if (
         processedRequests.has(
@@ -18,6 +28,7 @@ function isDuplicateRequest(
     );
 
     return false;
+
 }
 
 export default isDuplicateRequest;
