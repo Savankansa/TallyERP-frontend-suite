@@ -96,14 +96,23 @@ if (ledgerBtn) {
         ];
 
         content.innerHTML = `
-            <h3>Ledger List</h3>
-            <input type="text" id="ledgerSearch" placeholder="Search Ledger">
-            <ul id="ledgerList">
-                ${ledgers.map(
-                    ledger => `<li>${ledger.name} - ${ledger.group}</li>`
-                ).join("")}
-            </ul>
-        `;
+    <h3>Ledger List</h3>
+
+    <div style="text-align:center; margin-bottom:20px;">
+        <input
+            type="text"
+            id="ledgerSearch"
+            placeholder="Search Ledger"
+        >
+    </div>
+
+    <ul id="ledgerList">
+        ${ledgers.map(
+            ledger =>
+                `<li>${ledger.name} - ${ledger.group}</li>`
+        ).join("")}
+    </ul>
+`;
 
         document.getElementById("ledgerSearch")
             .addEventListener("input", (e) => {
@@ -122,12 +131,30 @@ if (ledgerBtn) {
     });
 }
 
-if (stockBtn) {
+ if (stockBtn) {
     stockBtn.addEventListener("click", () => {
         message.innerHTML = "Stock Items loaded successfully";
+
+        const stockItems = [
+            { name: "Keyboard", group: "Hardware" },
+            { name: "Mouse", group: "Hardware" },
+            { name: "Monitor", group: "Electronics" }
+        ];
+
+        content.innerHTML = `
+    <h3>Stock Item List</h3>
+
+    <ul id="stockList">
+        ${stockItems
+            .map(
+                item =>
+                    `<li>${item.name} - ${item.group}</li>`
+            )
+            .join("")}
+    </ul>
+`;
     });
 }
-
 if (createStockBtn) {
     createStockBtn.addEventListener("click", () => {
 
