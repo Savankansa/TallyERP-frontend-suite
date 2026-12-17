@@ -1,0 +1,9 @@
+const QueueState = {
+    PENDING: "PENDING",
+    PROCESSING: "PROCESSING",
+    SUCCEEDED: "SUCCEEDED",
+    SKIPPED_DUPLICATE: "SKIPPED_DUPLICATE",
+    FAILED: "FAILED"
+};
+
+export default QueueState;
