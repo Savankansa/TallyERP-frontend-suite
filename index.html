@@ -30,6 +30,7 @@
             text-align: center;
         }
 
+ issue-17-batch-reconciliation
         button {
             margin: 5px;
             padding: 10px 15px;
@@ -52,6 +53,7 @@
             border: 1px solid black;
         }
 
+ master
         #content {
             margin-top: 20px;
         }
@@ -59,7 +61,9 @@
         #ledgerList,
         #transactionList,
         #stockList {
+ issue-17-batch-reconciliation
             display: inline-block;
+master
             text-align: left;
             width: fit-content;
             margin: 15px auto;
@@ -71,19 +75,38 @@
             margin: 10px 0;
         }
 
+ issue-17-batch-reconciliation
         #ledgerSearch {
             width: 250px;
             text-align: center;
         }
 
+ master
         table {
             margin: 20px auto;
             border-collapse: collapse;
         }
 
         th, td {
+          issue-17-batch-reconciliation
             padding: 10px;
             border: 1px solid #ccc;
+            padding: 10px 20px;
+            text-align: center;
+        }
+
+        input {
+            padding: 8px;
+            margin: 5px;
+        }
+
+        h3 {
+            margin: 20px 0;
+        }
+
+        #ledgerSearch {
+            width: 250px;
+ master
             text-align: center;
         }
 
@@ -99,6 +122,7 @@
             border: 1px solid #ccc;
             border-radius: 8px;
         }
+ issue-17-batch-reconciliation
 
         .report-actions {
             margin: 15px 0;
@@ -117,6 +141,29 @@
         #reportStatus {
             margin-top: 10px;
             font-size: 14px;
+
+
+        button {
+            margin: 5px;
+            padding: 10px 15px;
+            cursor: pointer;
+        }
+
+        #message {
+            margin-top: 20px;
+            padding: 10px;
+            border: 1px solid black;
+        }
+
+        .sync-section {
+            margin-top: 25px;
+            padding-top: 15px;
+            border-top: 2px solid #ddd;
+        }
+
+        .sync-section h2 {
+            font-size: 1.5rem;
+ master
         }
     </style>
 </head>
@@ -127,6 +174,7 @@
 
             <h1>Tally ERP Dashboard</h1>
 
+ issue-17-batch-reconciliation
             <button id="ledgerBtn">
                 View Ledgers
             </button>
@@ -192,11 +240,40 @@
 
             </section>
 
+
+            <!-- Existing Features -->
+            <button id="ledgerBtn">View Ledgers</button>
+            <button id="stockBtn">View Stock Items</button>
+            <button id="createStockBtn">Create Stock Item</button>
+            <button id="invoiceBtn">Create Sales Invoice</button>
+            <button id="paymentBtn">Record Payment</button>
+
+            <!-- Issue 18 Features -->
+            <div class="sync-section">
+                <h2>Incremental Sync Engine</h2>
+
+                <button id="syncBtn">Sync Records</button>
+                <button id="syncDiffBtn">View Sync Diff</button>
+                <button id="auditBtn">View Audit Logs</button>
+            </div>
+
+            <div id="message">Ready</div>
+
+            <div id="content"></div>
+
+            <button id="successBtn">Test Success</button>
+            <button id="errorBtn">Test Error</button>
+
+ master
         </div>
     </main>
 
     <script type="module" src="./script.js"></script>
+ issue-17-batch-reconciliation
     <script type="module" src="./reconciliationUI.js"></script>
+
+    <script type="module" src="./syncDashboard.js"></script>
+ master
 
 </body>
 </html>
