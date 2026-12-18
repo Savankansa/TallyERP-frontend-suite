@@ -21,6 +21,12 @@ class RequestQueue {
         const job = {
             id: this.jobs.length + 1,
             task: options.task || "Tally XML Request",
+            type: options.type || null,
+            invoiceNumber: options.invoiceNumber || null,
+            voucherNumber: options.voucherNumber || null,
+            itemName: options.itemName || null,
+            partyName: options.partyName || null,
+            amount: options.amount ?? null,
             requestXML: options.requestXML || null,
             url: options.url || null,
             idempotencyKey: options.idempotencyKey || null,
