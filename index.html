@@ -1,11 +1,16 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Inline Javascript</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tally ERP Dashboard</title>
 
     <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+        }
+
         main {
             display: flex;
             width: 100%;
@@ -15,15 +20,40 @@
         }
 
         .info {
-            max-width: 50rem;
+            width: 90%;
+            max-width: 800px;
             margin: 1rem;
-            padding: 0.5rem 2rem 1rem;
+            padding: 20px;
             border: 3px solid black;
-            font-size: 1.4rem;
+            font-size: 1.2rem;
             line-height: 1.3;
             text-align: center;
         }
 
+ issue-17-batch-reconciliation
+        button {
+            margin: 5px;
+            padding: 10px 15px;
+            cursor: pointer;
+        }
+
+        input {
+            padding: 8px;
+            margin: 5px;
+        }
+
+        h3 {
+            margin-top: 20px;
+            margin-bottom: 20px;
+        }
+
+        #message {
+            margin-top: 20px;
+            padding: 10px;
+            border: 1px solid black;
+        }
+
+ master
         #content {
             margin-top: 20px;
         }
@@ -31,6 +61,9 @@
         #ledgerList,
         #transactionList,
         #stockList {
+ issue-17-batch-reconciliation
+            display: inline-block;
+master
             text-align: left;
             width: fit-content;
             margin: 15px auto;
@@ -42,12 +75,22 @@
             margin: 10px 0;
         }
 
+ issue-17-batch-reconciliation
+        #ledgerSearch {
+            width: 250px;
+            text-align: center;
+        }
+
+ master
         table {
             margin: 20px auto;
             border-collapse: collapse;
         }
 
         th, td {
+          issue-17-batch-reconciliation
+            padding: 10px;
+            border: 1px solid #ccc;
             padding: 10px 20px;
             text-align: center;
         }
@@ -63,14 +106,42 @@
 
         #ledgerSearch {
             width: 250px;
+ master
             text-align: center;
         }
 
         code {
             padding: 2px 4px;
             border-radius: 4px;
-            background-color: hsl(251, 77%, 90%);
+            background-color: #e8e0ff;
         }
+
+        .reconciliation-section {
+            margin-top: 25px;
+            padding: 15px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+        }
+ issue-17-batch-reconciliation
+
+        .report-actions {
+            margin: 15px 0;
+        }
+
+        #reconciliationResults {
+            margin-top: 15px;
+            overflow-x: auto;
+        }
+
+        #reconciliationResults table {
+            width: 100%;
+            font-size: 14px;
+        }
+
+        #reportStatus {
+            margin-top: 10px;
+            font-size: 14px;
+
 
         button {
             margin: 5px;
@@ -92,6 +163,7 @@
 
         .sync-section h2 {
             font-size: 1.5rem;
+ master
         }
     </style>
 </head>
@@ -101,6 +173,73 @@
         <div class="info">
 
             <h1>Tally ERP Dashboard</h1>
+
+ issue-17-batch-reconciliation
+            <button id="ledgerBtn">
+                View Ledgers
+            </button>
+
+            <button id="stockBtn">
+                View Stock Items
+            </button>
+
+            <button id="createStockBtn">
+                Create Stock Item
+            </button>
+
+            <button id="invoiceBtn">
+                Create Sales Invoice
+            </button>
+
+            <button id="paymentBtn">
+                Record Payment
+            </button>
+
+            <div id="message">
+                Ready
+            </div>
+
+            <div id="content"></div>
+
+            <button id="successBtn">
+                Test Success
+            </button>
+
+            <button id="errorBtn">
+                Test Error
+            </button>
+
+            <!-- Issue 17: Reconciliation Report UI -->
+
+            <section class="reconciliation-section">
+
+                <h3>Batch Reconciliation Report</h3>
+
+                <button id="reconcileBtn">
+                    View Reconciliation Report
+                </button>
+
+                <div class="report-actions">
+
+                    <button id="downloadCSVBtn" disabled>
+                        Download CSV
+                    </button>
+
+                    <button id="downloadJSONBtn" disabled>
+                        Download JSON
+                    </button>
+                    <button id="retryFailedBtn" disabled>Re-run Failed</button>
+
+                </div>
+
+                <div id="reportStatus" role="status">
+                    No reconciliation report loaded.
+                </div>
+
+                <div id="reconciliationResults"></div>
+
+            </section>
+
 
             <!-- Existing Features -->
             <button id="ledgerBtn">View Ledgers</button>
@@ -125,11 +264,16 @@
             <button id="successBtn">Test Success</button>
             <button id="errorBtn">Test Error</button>
 
+ master
         </div>
     </main>
 
     <script type="module" src="./script.js"></script>
+ issue-17-batch-reconciliation
+    <script type="module" src="./reconciliationUI.js"></script>
+
     <script type="module" src="./syncDashboard.js"></script>
+ master
 
 </body>
 </html>
