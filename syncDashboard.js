@@ -1,5 +1,6 @@
 // Issue 18: Real Backend Integration
-// Previous dashboard features remain unchanged.
+// Issue 19: Event Alerts
+// Existing dashboard features preserved.
 
 const syncBtn = document.getElementById("syncBtn");
 const syncDiffBtn = document.getElementById("syncDiffBtn");
@@ -7,6 +8,8 @@ const auditBtn = document.getElementById("auditBtn");
 const syncSection = document.querySelector(".sync-section");
 
 const API = "http://127.0.0.1:3001";
+
+const ALERT_STORAGE_KEY = "eventAlerts";
 
 const style = document.createElement("style");
 
@@ -105,11 +108,150 @@ style.textContent = `
     color: #b45309;
     font-weight: bold;
 }
+
+.event-alert {
+    background: #ffebee;
+    border: 1px solid #e53935;
+    border-left: 5px solid #c62828;
+    border-radius: 10px;
+    padding: 15px;
+    margin-top: 15px;
+    color: #b71c1c;
+}
+
+.event-alert h3 {
+    margin-top: 0;
+}
+
+.event-log-section {
+    margin: 25px auto;
+    max-width: 700px;
+}
+
+.event-log-card {
+    background: #fff8e1;
+    border: 1px solid #ffcc80;
+    border-radius: 10px;
+    padding: 15px;
+    margin-top: 12px;
+    overflow-wrap: anywhere;
+}
+
+.event-log-card p {
+    margin: 8px 0;
+}
+
+.event-log-btn {
+    padding: 10px 18px;
+    border: none;
+    border-radius: 8px;
+    background: #3949ab;
+    color: white;
+    cursor: pointer;
+    margin-top: 10px;
+}
+
+.event-log-btn:hover {
+    background: #283593;
+}
 `;
 
 document.head.appendChild(style);
 
-// Balance Input
+
+// --------------------------------
+// HELPER FUNCTIONS
+// --------------------------------
+
+function addText(parent, tag, text) {
+    const element = document.createElement(tag);
+    element.textContent = text;
+    parent.appendChild(element);
+    return element;
+}
+
+function formatBalance(value) {
+    return new Intl.NumberFormat("en-IN", {
+        style: "currency",
+        currency: "INR"
+    }).format(value);
+}
+
+
+// --------------------------------
+// EVENT ALERT SYSTEM
+// --------------------------------
+
+function getEventAlerts() {
+    try {
+        const saved = JSON.parse(
+            localStorage.getItem(ALERT_STORAGE_KEY) || "[]"
+        );
+
+        return Array.isArray(saved) ? saved : [];
+    } catch (error) {
+        console.error("Cannot read event alerts:", error);
+        return [];
+    }
+}
+
+function saveEventAlert(type, severity, message) {
+    const alert = {
+        id: `ALERT-${Date.now()}-${Math.random()
+            .toString(36)
+            .slice(2, 8)}`,
+        type,
+        severity,
+        message,
+        timestamp: new Date().toISOString()
+    };
+
+    try {
+        const events = getEventAlerts();
+
+        events.push(alert);
+
+        localStorage.setItem(
+            ALERT_STORAGE_KEY,
+            JSON.stringify(events)
+        );
+    } catch (error) {
+        console.error("Cannot save event alert:", error);
+    }
+
+    return alert;
+}
+
+function displayAlert(parent, alert) {
+    const alertBox = document.createElement("div");
+    alertBox.className = "event-alert";
+
+    addText(
+        alertBox,
+        "h3",
+        alert.type === "SYNC_FAILURE"
+            ? "Sync Failure Alert"
+            : "Event Alert"
+    );
+
+    addText(alertBox, "p", alert.message);
+
+    addText(
+        alertBox,
+        "p",
+        `Time: ${new Date(
+            alert.timestamp
+        ).toLocaleString("en-IN")}`
+    );
+
+    parent.appendChild(alertBox);
+}
+
+
+// --------------------------------
+// BALANCE INPUT
+// --------------------------------
+
 const controls = document.createElement("div");
 controls.className = "sync-controls";
 
@@ -126,7 +268,11 @@ balanceInput.value = "5000";
 
 controls.append(label, balanceInput);
 
-// Output Container
+
+// --------------------------------
+// OUTPUT CONTAINER
+// --------------------------------
+
 const syncOutput = document.createElement("div");
 syncOutput.id = "syncOutput";
 syncOutput.className = "sync-output";
@@ -141,21 +287,12 @@ let lastChanges = {
 
 let syncCompleted = false;
 
-function addText(parent, tag, text) {
-    const element = document.createElement(tag);
-    element.textContent = text;
-    parent.appendChild(element);
-    return element;
-}
 
-function formatBalance(value) {
-    return new Intl.NumberFormat("en-IN", {
-        style: "currency",
-        currency: "INR"
-    }).format(value);
-}
+// --------------------------------
+// ERROR HANDLING
+// --------------------------------
 
-function showError(error) {
+function showError(error, source = "SYNC") {
     syncOutput.replaceChildren();
 
     addText(
@@ -163,10 +300,26 @@ function showError(error) {
         "p",
         `Error: ${error.message}`
     );
+
+    if (source === "SYNC") {
+        const alert = saveEventAlert(
+            "SYNC_FAILURE",
+            "error",
+            error.message
+        );
+
+        displayAlert(syncOutput, alert);
+    }
 }
+
+
+// --------------------------------
+// BACKEND API
+// --------------------------------
 
 async function requestAPI(endpoint, options = {}) {
     const response = await fetch(API + endpoint, options);
+
     const data = await response.json();
 
     if (!response.ok) {
@@ -177,6 +330,7 @@ async function requestAPI(endpoint, options = {}) {
 
     return data;
 }
+
 
 // --------------------------------
 // BUTTON 1: SYNC RECORDS
@@ -193,6 +347,7 @@ syncBtn.addEventListener("click", async () => {
     ) {
         syncOutput.textContent =
             "Please enter a valid balance.";
+
         return;
     }
 
@@ -255,11 +410,13 @@ syncBtn.addEventListener("click", async () => {
         syncOutput.appendChild(summary);
 
     } catch (error) {
-        showError(error);
+        showError(error, "SYNC");
+
     } finally {
         syncBtn.disabled = false;
     }
 });
+
 
 // --------------------------------
 // BUTTON 2: VIEW SYNC DIFF
@@ -274,6 +431,7 @@ syncDiffBtn.addEventListener("click", () => {
             "p",
             "Please run Sync Records first."
         );
+
         return;
     }
 
@@ -285,10 +443,15 @@ syncDiffBtn.addEventListener("click", () => {
             "p",
             "No altered records found in the latest sync."
         );
+
         return;
     }
 
-    addText(syncOutput, "h2", "Sync Diff Results");
+    addText(
+        syncOutput,
+        "h2",
+        "Sync Diff Results"
+    );
 
     for (const change of changes) {
         addText(
@@ -309,7 +472,11 @@ syncDiffBtn.addEventListener("click", () => {
         const beforeCard = document.createElement("div");
         beforeCard.className = "sync-card sync-before";
 
-        addText(beforeCard, "h3", "Before Sync");
+        addText(
+            beforeCard,
+            "h3",
+            "Before Sync"
+        );
 
         addText(
             beforeCard,
@@ -320,13 +487,19 @@ syncDiffBtn.addEventListener("click", () => {
         addText(
             beforeCard,
             "p",
-            `Balance: ${formatBalance(change.before.balance)}`
+            `Balance: ${formatBalance(
+                change.before.balance
+            )}`
         );
 
         const afterCard = document.createElement("div");
         afterCard.className = "sync-card sync-after";
 
-        addText(afterCard, "h3", "After Sync");
+        addText(
+            afterCard,
+            "h3",
+            "After Sync"
+        );
 
         addText(
             afterCard,
@@ -337,14 +510,17 @@ syncDiffBtn.addEventListener("click", () => {
         addText(
             afterCard,
             "p",
-            `Balance: ${formatBalance(change.after.balance)}`
+            `Balance: ${formatBalance(
+                change.after.balance
+            )}`
         );
 
         cards.append(beforeCard, afterCard);
         syncOutput.appendChild(cards);
 
         const difference =
-            change.after.balance - change.before.balance;
+            change.after.balance -
+            change.before.balance;
 
         const differenceBox = document.createElement("div");
         differenceBox.className = "sync-difference";
@@ -370,6 +546,7 @@ syncDiffBtn.addEventListener("click", () => {
         syncOutput.appendChild(differenceBox);
     }
 });
+
 
 // --------------------------------
 // BUTTON 3: VIEW AUDIT LOGS
@@ -401,6 +578,7 @@ auditBtn.addEventListener("click", async () => {
                 "p",
                 "No audit logs found. Run Sync Records first."
             );
+
             return;
         }
 
@@ -471,6 +649,92 @@ auditBtn.addEventListener("click", async () => {
         }
 
     } catch (error) {
-        showError(error);
+        showError(error, "AUDIT");
+    }
+});
+
+
+// --------------------------------
+// BUTTON 4: VIEW EVENT ALERTS
+// --------------------------------
+
+const eventLogSection = document.createElement("div");
+eventLogSection.className = "event-log-section";
+
+const eventLogBtn = document.createElement("button");
+eventLogBtn.type = "button";
+eventLogBtn.className = "event-log-btn";
+eventLogBtn.textContent = "View Event Alerts";
+
+const eventLogOutput = document.createElement("div");
+eventLogOutput.id = "eventLogOutput";
+
+eventLogSection.append(
+    eventLogBtn,
+    eventLogOutput
+);
+
+syncSection.appendChild(eventLogSection);
+
+eventLogBtn.addEventListener("click", () => {
+    eventLogOutput.replaceChildren();
+
+    const alerts = getEventAlerts();
+
+    addText(
+        eventLogOutput,
+        "h2",
+        "Event Alert History"
+    );
+
+    addText(
+        eventLogOutput,
+        "p",
+        `Total Alerts: ${alerts.length}`
+    );
+
+    if (alerts.length === 0) {
+        addText(
+            eventLogOutput,
+            "p",
+            "No event alerts found."
+        );
+
+        return;
+    }
+
+    const recentAlerts = alerts.slice(-20).reverse();
+
+    for (const alert of recentAlerts) {
+        const card = document.createElement("div");
+        card.className = "event-log-card";
+
+        addText(
+            card,
+            "h3",
+            alert.type
+        );
+
+        addText(
+            card,
+            "p",
+            `Severity: ${alert.severity}`
+        );
+
+        addText(
+            card,
+            "p",
+            `Message: ${alert.message}`
+        );
+
+        addText(
+            card,
+            "p",
+            `Time: ${new Date(
+                alert.timestamp
+            ).toLocaleString("en-IN")}`
+        );
+
+        eventLogOutput.appendChild(card);
     }
 });

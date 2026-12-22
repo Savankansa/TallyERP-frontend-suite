@@ -1,14 +1,24 @@
+// Tally ERP Frontend Suite
+// Issue 19: Low-Stock Alert Integration
+
 import "./parserTests.js";
 import Backpack from "./Backpack.js";
 import Ledger from "./Ledger.js";
 import parseLedger from "./ledgerParser.js";
 import parseVoucher from "./voucherParser.js";
 import parseStockItem from "./stockItemParser.js";
+import StockItem from "./StockItem.js";
+
 import "./failureTests.js";
 import "./queueTests.js";
 import "./inventoryTests.js";
 import "./salesInvoiceTests.js";
 import "./paymentReceiptTests.js";
+
+
+// --------------------------------
+// EXISTING DATA
+// --------------------------------
 
 const everydayPack = new Backpack(
     "everyday backpack",
@@ -40,26 +50,22 @@ const ledgerXml = `
 `;
 
 const parsedLedger = parseLedger(ledgerXml);
-
 console.log("Parsed Ledger:", parsedLedger);
 
 const voucherXml = `
 <VOUCHER>
     <DATE>20261210</DATE>
     <VOUCHERTYPE>Sales</VOUCHERTYPE>
-
     <PARTYLEDGER>ABC Traders</PARTYLEDGER>
     <SALESLEDGER>Sales Account</SALESLEDGER>
-
     <STOCKITEMNAME>Keyboard</STOCKITEMNAME>
     <BILLEDQTY>10 PCS</BILLEDQTY>
     <RATE>500</RATE>
-
     <AMOUNT>5000</AMOUNT>
 </VOUCHER>
 `;
-const parsedVoucher = parseVoucher(voucherXml);
 
+const parsedVoucher = parseVoucher(voucherXml);
 console.log("Parsed Voucher:", parsedVoucher);
 
 const stockXml = `
@@ -72,22 +78,173 @@ const stockXml = `
 `;
 
 const parsedStockItem = parseStockItem(stockXml);
-
 console.log("Parsed Stock Item:", parsedStockItem);
+
+
+// --------------------------------
+// HTML ELEMENTS
+// --------------------------------
 
 const message = document.getElementById("message");
 const content = document.getElementById("content");
+
 const successBtn = document.getElementById("successBtn");
 const errorBtn = document.getElementById("errorBtn");
+
 const ledgerBtn = document.getElementById("ledgerBtn");
 const stockBtn = document.getElementById("stockBtn");
-const createStockBtn = document.getElementById("createStockBtn");
+const createStockBtn =
+    document.getElementById("createStockBtn");
+
 const invoiceBtn = document.getElementById("invoiceBtn");
 const paymentBtn = document.getElementById("paymentBtn");
 
+
+// --------------------------------
+// ISSUE 19: STOCK ALERT SETTINGS
+// --------------------------------
+
+const ALERT_STORAGE_KEY = "eventAlerts";
+const THRESHOLD_KEY = "lowStockThreshold";
+
+function readThreshold() {
+    try {
+        const saved = localStorage.getItem(THRESHOLD_KEY);
+
+        if (saved === null) {
+            return 10;
+        }
+
+        const value = Number(saved);
+
+        return Number.isFinite(value) && value >= 0
+            ? value
+            : 10;
+
+    } catch (error) {
+        console.error(error);
+        return 10;
+    }
+}
+
+let lowStockThreshold = readThreshold();
+
+
+// --------------------------------
+// STOCK ITEMS
+// --------------------------------
+
+// Keyboard quantity comes from the existing XML.
+// Other items have no known quantity yet.
+
+const stockItems = [
+    new StockItem(
+        "Keyboard",
+        "Nos",
+        "Hardware",
+        100,
+        500
+    ),
+    new StockItem(
+        "Mouse",
+        "Nos",
+        "Hardware",
+        null,
+        0
+    ),
+    new StockItem(
+        "Monitor",
+        "Nos",
+        "Electronics",
+        null,
+        0
+    )
+];
+
+
+// --------------------------------
+// EVENT ALERT STORAGE
+// --------------------------------
+
+function getEventAlerts() {
+    try {
+        const saved = JSON.parse(
+            localStorage.getItem(ALERT_STORAGE_KEY) || "[]"
+        );
+
+        return Array.isArray(saved) ? saved : [];
+
+    } catch (error) {
+        console.error("Cannot read event alerts:", error);
+        return [];
+    }
+}
+
+function saveLowStockAlert(alert) {
+    const event = {
+        ...alert,
+        id: `ALERT-${Date.now()}-${Math.random()
+            .toString(36)
+            .slice(2, 8)}`
+    };
+
+    try {
+        const events = getEventAlerts();
+
+        events.push(event);
+
+        localStorage.setItem(
+            ALERT_STORAGE_KEY,
+            JSON.stringify(events)
+        );
+
+    } catch (error) {
+        console.error("Cannot save stock alert:", error);
+    }
+
+    return event;
+}
+
+
+// --------------------------------
+// LOW-STOCK CHECK
+// --------------------------------
+
+function checkAllStockItems() {
+    const alerts = [];
+
+    for (const item of stockItems) {
+
+        // Skip items whose stock is unknown.
+        if (
+            item.closingBalance === null ||
+            item.closingBalance === undefined ||
+            item.closingBalance === ""
+        ) {
+            continue;
+        }
+
+        const alert = item.checkLowStock(
+            lowStockThreshold
+        );
+
+        if (alert) {
+            alerts.push(saveLowStockAlert(alert));
+        }
+    }
+
+    return alerts;
+}
+
+
+// --------------------------------
+// LEDGER LIST
+// --------------------------------
+
 if (ledgerBtn) {
     ledgerBtn.addEventListener("click", () => {
-        message.innerHTML = "Ledgers loaded successfully";
+        message.textContent =
+            "Ledgers loaded successfully";
 
         const ledgers = [
             { name: "Cash", group: "Current Assets" },
@@ -96,30 +253,30 @@ if (ledgerBtn) {
         ];
 
         content.innerHTML = `
-    <h3>Ledger List</h3>
+            <h3>Ledger List</h3>
 
-    <div style="text-align:center; margin-bottom:20px;">
-        <input
-            type="text"
-            id="ledgerSearch"
-            placeholder="Search Ledger"
-        >
-    </div>
+            <div style="text-align:center; margin-bottom:20px;">
+                <input
+                    type="text"
+                    id="ledgerSearch"
+                    placeholder="Search Ledger"
+                >
+            </div>
 
-    <ul id="ledgerList">
-        ${ledgers.map(
-            ledger =>
-                `<li>${ledger.name} - ${ledger.group}</li>`
-        ).join("")}
-    </ul>
-`;
+            <ul id="ledgerList">
+                ${ledgers.map(
+                    ledger =>
+                        `<li>${ledger.name} - ${ledger.group}</li>`
+                ).join("")}
+            </ul>
+        `;
 
         document.getElementById("ledgerSearch")
             .addEventListener("input", (e) => {
                 const value = e.target.value.toLowerCase();
 
                 document.querySelectorAll("#ledgerList li")
-                    .forEach((item) => {
+                    .forEach(item => {
                         item.style.display =
                             item.textContent
                                 .toLowerCase()
@@ -131,39 +288,232 @@ if (ledgerBtn) {
     });
 }
 
- if (stockBtn) {
+
+// --------------------------------
+// VIEW STOCK ITEMS + ALERTS
+// --------------------------------
+
+if (stockBtn) {
     stockBtn.addEventListener("click", () => {
-        message.innerHTML = "Stock Items loaded successfully";
 
-        const stockItems = [
-            { name: "Keyboard", group: "Hardware" },
-            { name: "Mouse", group: "Hardware" },
-            { name: "Monitor", group: "Electronics" }
-        ];
+        message.textContent =
+            "Stock Items loaded successfully";
 
-        content.innerHTML = `
-    <h3>Stock Item List</h3>
+        content.replaceChildren();
 
-    <ul id="stockList">
-        ${stockItems
-            .map(
-                item =>
-                    `<li>${item.name} - ${item.group}</li>`
-            )
-            .join("")}
-    </ul>
-`;
+        const heading = document.createElement("h3");
+        heading.textContent = "Stock Item List";
+
+        const list = document.createElement("ul");
+
+        for (const item of stockItems) {
+            const li = document.createElement("li");
+
+            const quantity =
+                item.closingBalance === null ||
+                item.closingBalance === undefined
+                    ? "Not available"
+                    : `${item.closingBalance} ${item.unit}`;
+
+            li.textContent =
+                `${item.name} - ${item.stockGroup} | ` +
+                `Stock: ${quantity}`;
+
+            list.appendChild(li);
+        }
+
+        content.append(heading, list);
+
+
+        // -------------------------
+        // THRESHOLD CONFIGURATION
+        // -------------------------
+
+        const settings = document.createElement("div");
+
+        settings.style.cssText = `
+            margin: 20px 0;
+            padding: 18px;
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            background: #f8f9fa;
+        `;
+
+        const thresholdLabel =
+            document.createElement("label");
+
+        thresholdLabel.textContent =
+            "Low-Stock Alert Threshold: ";
+
+        thresholdLabel.htmlFor = "lowStockThreshold";
+
+        const thresholdInput =
+            document.createElement("input");
+
+        thresholdInput.type = "number";
+        thresholdInput.id = "lowStockThreshold";
+        thresholdInput.min = "0";
+        thresholdInput.step = "1";
+        thresholdInput.value = lowStockThreshold;
+
+        thresholdLabel.appendChild(thresholdInput);
+
+        const checkBtn =
+            document.createElement("button");
+
+        checkBtn.type = "button";
+        checkBtn.textContent = "Check Low Stock";
+
+        checkBtn.style.cssText = `
+            display: block;
+            margin-top: 15px;
+            padding: 10px 18px;
+            background: #3949ab;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+        `;
+
+        const alertOutput =
+            document.createElement("div");
+
+        alertOutput.id = "lowStockAlerts";
+        alertOutput.setAttribute("aria-live", "polite");
+
+        settings.append(
+            thresholdLabel,
+            checkBtn,
+            alertOutput
+        );
+
+        content.appendChild(settings);
+
+
+        // -------------------------
+        // RUN LOW-STOCK CHECK
+        // -------------------------
+
+        checkBtn.addEventListener("click", () => {
+
+            const rawValue = thresholdInput.value.trim();
+            const threshold = Number(rawValue);
+
+            alertOutput.replaceChildren();
+
+            if (
+                rawValue === "" ||
+                !Number.isFinite(threshold) ||
+                threshold < 0
+            ) {
+                alertOutput.textContent =
+                    "Please enter a valid threshold.";
+
+                return;
+            }
+
+            lowStockThreshold = threshold;
+
+            try {
+                localStorage.setItem(
+                    THRESHOLD_KEY,
+                    String(lowStockThreshold)
+                );
+            } catch (error) {
+                console.error(error);
+            }
+
+            const alerts = checkAllStockItems();
+
+            if (alerts.length === 0) {
+                const success =
+                    document.createElement("p");
+
+                success.textContent =
+                    "No low-stock alerts found.";
+
+                success.style.color = "green";
+
+                alertOutput.appendChild(success);
+
+                return;
+            }
+
+            const title =
+                document.createElement("h3");
+
+            title.textContent =
+                `Low-Stock Alerts (${alerts.length})`;
+
+            alertOutput.appendChild(title);
+
+            for (const alert of alerts) {
+
+                const box =
+                    document.createElement("div");
+
+                box.style.cssText = `
+                    background: #fff3e0;
+                    color: #8a4500;
+                    padding: 15px;
+                    border: 1px solid #fb8c00;
+                    border-left: 5px solid #ef6c00;
+                    border-radius: 10px;
+                    margin-top: 12px;
+                `;
+
+                const heading =
+                    document.createElement("h4");
+
+                heading.textContent =
+                    "Low Stock Warning";
+
+                const text =
+                    document.createElement("p");
+
+                text.textContent = alert.message;
+
+                box.append(heading, text);
+                alertOutput.appendChild(box);
+            }
+
+            const note =
+                document.createElement("p");
+
+            note.textContent =
+                "Alerts saved to Event Alert History.";
+
+            alertOutput.appendChild(note);
+        });
     });
 }
+
+
+// --------------------------------
+// CREATE STOCK ITEM
+// --------------------------------
+
 if (createStockBtn) {
     createStockBtn.addEventListener("click", () => {
 
         content.innerHTML = `
             <h3>Create Stock Item</h3>
 
-            <input id="itemName" placeholder="Item Name"><br><br>
+            <input id="itemName" placeholder="Item Name">
+            <br><br>
 
-            <input id="itemGroup" placeholder="Stock Group"><br><br>
+            <input id="itemGroup" placeholder="Stock Group">
+            <br><br>
+
+            <label for="itemStock">Closing Stock (optional)</label>
+            <br>
+            <input
+                id="itemStock"
+                type="number"
+                min="0"
+                placeholder="Closing Stock"
+            >
+            <br><br>
 
             <button id="saveStockItem">
                 Save Stock Item
@@ -172,33 +522,69 @@ if (createStockBtn) {
             <div id="stockFeedback"></div>
         `;
 
-        document
-            .getElementById("saveStockItem")
+        document.getElementById("saveStockItem")
             .addEventListener("click", () => {
 
                 const itemName =
-                    document.getElementById("itemName").value.trim();
+                    document.getElementById("itemName")
+                        .value.trim();
 
                 const itemGroup =
-                    document.getElementById("itemGroup").value.trim();
+                    document.getElementById("itemGroup")
+                        .value.trim();
+
+                const rawStock =
+                    document.getElementById("itemStock")
+                        .value.trim();
 
                 const feedback =
                     document.getElementById("stockFeedback");
 
                 if (!itemName || !itemGroup) {
-                    feedback.innerHTML =
+                    feedback.textContent =
                         "Error: All fields are required";
+
                     return;
                 }
 
-                feedback.innerHTML =
+                if (
+                    rawStock !== "" &&
+                    (
+                        !Number.isFinite(Number(rawStock)) ||
+                        Number(rawStock) < 0
+                    )
+                ) {
+                    feedback.textContent =
+                        "Error: Enter valid closing stock";
+
+                    return;
+                }
+
+                const newItem = new StockItem(
+                    itemName,
+                    "Nos",
+                    itemGroup,
+                    rawStock === ""
+                        ? null
+                        : Number(rawStock),
+                    0
+                );
+
+                stockItems.push(newItem);
+
+                feedback.textContent =
                     "Success: Stock Item created successfully";
 
-                message.innerHTML =
+                message.textContent =
                     "Stock Item created successfully";
             });
     });
 }
+
+
+// --------------------------------
+// SALES INVOICE
+// --------------------------------
 
 if (invoiceBtn) {
     invoiceBtn.addEventListener("click", () => {
@@ -234,10 +620,13 @@ if (invoiceBtn) {
                 </tr>
             </table>
 
-            <h3>Total: ₹<span id="invoiceTotal">0</span></h3>
+            <h3>
+                Total: ₹<span id="invoiceTotal">0</span>
+            </h3>
         `;
 
         const calculateTotal = () => {
+
             const qty1 =
                 Number(document.getElementById("qty1").value);
 
@@ -251,28 +640,29 @@ if (invoiceBtn) {
                 Number(document.getElementById("rate2").value);
 
             const total =
-                (qty1 * rate1) +
-                (qty2 * rate2);
+                (qty1 * rate1) + (qty2 * rate2);
 
             document.getElementById("invoiceTotal")
                 .textContent = total;
         };
 
-        document.getElementById("qty1")
-            .addEventListener("input", calculateTotal);
-
-        document.getElementById("rate1")
-            .addEventListener("input", calculateTotal);
-
-        document.getElementById("qty2")
-            .addEventListener("input", calculateTotal);
-
-        document.getElementById("rate2")
-            .addEventListener("input", calculateTotal);
+        ["qty1", "rate1", "qty2", "rate2"]
+            .forEach(id => {
+                document.getElementById(id)
+                    .addEventListener(
+                        "input",
+                        calculateTotal
+                    );
+            });
 
         calculateTotal();
     });
 }
+
+
+// --------------------------------
+// PAYMENT / RECEIPT
+// --------------------------------
 
 if (paymentBtn) {
     paymentBtn.addEventListener("click", () => {
@@ -280,14 +670,18 @@ if (paymentBtn) {
         content.innerHTML = `
             <h3>Payment / Receipt Entry</h3>
 
-            <input id="partyName"
-                   placeholder="Party Name">
+            <input
+                id="partyName"
+                placeholder="Party Name"
+            >
 
             <br><br>
 
-            <input id="amount"
-                   type="number"
-                   placeholder="Amount">
+            <input
+                id="amount"
+                type="number"
+                placeholder="Amount"
+            >
 
             <br><br>
 
@@ -306,8 +700,7 @@ if (paymentBtn) {
             </ul>
         `;
 
-        document
-            .getElementById("savePayment")
+        document.getElementById("savePayment")
             .addEventListener("click", () => {
 
                 const party =
@@ -322,33 +715,43 @@ if (paymentBtn) {
                     document.getElementById("paymentFeedback");
 
                 if (!party || !amount) {
-                    feedback.innerHTML =
+                    feedback.textContent =
                         "Error: Enter party and amount";
+
                     return;
                 }
 
-                feedback.innerHTML =
+                feedback.textContent =
                     "Success: Payment recorded";
 
-                message.innerHTML =
+                message.textContent =
                     "Payment recorded successfully";
 
-                document
-                    .getElementById("transactionList")
-                    .innerHTML +=
-                    `<li>${party} - ₹${amount}</li>`;
+                const li = document.createElement("li");
+
+                li.textContent = `${party} - ₹${amount}`;
+
+                document.getElementById("transactionList")
+                    .appendChild(li);
             });
     });
 }
 
+
+// --------------------------------
+// TESTING BUTTONS
+// --------------------------------
+
 if (successBtn) {
     successBtn.addEventListener("click", () => {
-        message.innerHTML = "Success: Operation completed";
+        message.textContent =
+            "Success: Operation completed";
     });
 }
 
 if (errorBtn) {
     errorBtn.addEventListener("click", () => {
-        message.innerHTML = "Error: Operation failed";
+        message.textContent =
+            "Error: Operation failed";
     });
 }
