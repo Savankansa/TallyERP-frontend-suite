@@ -37,7 +37,71 @@ const server = createServer(async (req, res) => {
         res.end();
         return;
     }
+            // Fetch real ledgers from Tally (read-only)
+    if (req.method === "GET" && req.url === "/ledgers") {
+        const xmlRequest = `
+<ENVELOPE>
+    <HEADER>
+        <VERSION>1</VERSION>
+        <TALLYREQUEST>Export</TALLYREQUEST>
+        <TYPE>Collection</TYPE>
+        <ID>DashboardLedgers</ID>
+    </HEADER>
+    <BODY>
+        <DESC>
+            <STATICVARIABLES>
+                <SVCURRENTCOMPANY>Trainee_Sandbox_FY26</SVCURRENTCOMPANY>
+                <SVEXPORTFORMAT>$$SysName:XML</SVEXPORTFORMAT>
+            </STATICVARIABLES>
+            <TDL>
+                <TDLMESSAGE>
+                    <COLLECTION NAME="DashboardLedgers">
+                        <TYPE>Ledger</TYPE>
+                        <FETCH>Name, ClosingBalance</FETCH>
+                    </COLLECTION>
+                </TDLMESSAGE>
+            </TDL>
+        </DESC>
+    </BODY>
+</ENVELOPE>`;
 
+        try {
+            const tallyResponse = await fetch(
+                "http://127.0.0.1:9000",
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "text/xml; charset=utf-8"
+                    },
+                    body: xmlRequest,
+                    signal: AbortSignal.timeout(15000)
+                }
+            );
+
+            const xml = await tallyResponse.text();
+
+            if (
+                !tallyResponse.ok ||
+                /<STATUS>\s*0\s*<\/STATUS>/i.test(xml) ||
+                /<LINEERROR\b/i.test(xml)
+            ) {
+                throw new Error("Tally ledger export failed");
+            }
+
+            res.writeHead(200, {
+                "Content-Type": "application/xml; charset=utf-8"
+            });
+
+            res.end(xml);
+
+        } catch (error) {
+            sendJSON(res, 502, {
+                error: error.message
+            });
+        }
+
+        return;
+    }
     if (req.method === "GET" && req.url === "/health") {
         sendJSON(res, 200, { status: "running" });
         return;
