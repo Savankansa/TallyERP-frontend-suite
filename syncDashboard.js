@@ -249,25 +249,143 @@ function displayAlert(parent, alert) {
 
 
 // --------------------------------
-// BALANCE INPUT
+// --------------------------------
+// DYNAMIC TALLY LEDGER SELECTION
 // --------------------------------
 
 const controls = document.createElement("div");
 controls.className = "sync-controls";
 
 const label = document.createElement("label");
-label.htmlFor = "syncBalance";
-label.textContent = "ABC Traders Balance";
+label.htmlFor = "ledgerSelect";
+label.textContent = "Select Ledger";
+
+const ledgerSelect = document.createElement("select");
+ledgerSelect.id = "ledgerSelect";
+ledgerSelect.disabled = true;
+
+const defaultOption = document.createElement("option");
+defaultOption.value = "";
+defaultOption.textContent = "Loading Tally ledgers...";
+ledgerSelect.appendChild(defaultOption);
+
+const balanceLabel = document.createElement("label");
+balanceLabel.htmlFor = "syncBalance";
+balanceLabel.textContent = "Selected Ledger Balance";
 
 const balanceInput = document.createElement("input");
 balanceInput.type = "number";
 balanceInput.id = "syncBalance";
-balanceInput.min = "0";
 balanceInput.step = "0.01";
-balanceInput.value = "5000";
+balanceInput.readOnly = false;
+balanceInput.placeholder = "Select a ledger";
 
-controls.append(label, balanceInput);
+const ledgerStatus = document.createElement("p");
+ledgerStatus.setAttribute("role", "status");
 
+controls.append(
+    label,
+    ledgerSelect,
+    balanceLabel,
+    balanceInput,
+    ledgerStatus
+);
+
+let tallyLedgers = [];
+
+async function loadTallyLedgers() {
+    try {
+        const response = await fetch(API + "/ledgers");
+
+        if (!response.ok) {
+            throw new Error("Unable to load Tally ledgers");
+        }
+
+        const xmlText = await response.text();
+
+        const xml = new DOMParser().parseFromString(
+            xmlText,
+            "application/xml"
+        );
+
+        if (xml.querySelector("parsererror")) {
+            throw new Error("Invalid XML received from Tally");
+        }
+
+        if (xml.querySelector("STATUS")?.textContent.trim() === "0") {
+            throw new Error("Tally returned an error");
+        }
+
+        const ledgers = Array.from(
+            xml.querySelectorAll("COLLECTION > LEDGER")
+        );
+
+        tallyLedgers = ledgers.map(element => {
+            const name = element.getAttribute("NAME");
+
+            const balanceText =
+                element.querySelector("CLOSINGBALANCE")
+                    ?.textContent.trim() || "";
+
+            const balance = Number(balanceText);
+
+            return {
+                name,
+                balance: balanceText !== "" &&
+                    Number.isFinite(balance)
+                    ? balance
+                    : null
+            };
+        }).filter(ledger => ledger.name);
+
+        ledgerSelect.replaceChildren();
+
+        const option = document.createElement("option");
+        option.value = "";
+        option.textContent = "Choose a Ledger";
+        ledgerSelect.appendChild(option);
+
+        tallyLedgers.forEach((ledger, index) => {
+            const option = document.createElement("option");
+            option.value = String(index);
+            option.textContent = ledger.name;
+            ledgerSelect.appendChild(option);
+        });
+
+        ledgerSelect.disabled = tallyLedgers.length === 0;
+
+        ledgerStatus.textContent =
+            `${tallyLedgers.length} ledgers loaded from Tally`;
+
+    } catch (error) {
+        ledgerStatus.textContent =
+            `Error: ${error.message}`;
+
+        ledgerSelect.disabled = true;
+    }
+}
+
+ledgerSelect.addEventListener("change", () => {
+    const index = ledgerSelect.value;
+
+    if (index === "") {
+        balanceInput.value = "";
+        ledgerStatus.textContent = "Select a ledger";
+        return;
+    }
+
+    const ledger = tallyLedgers[Number(index)];
+
+    balanceInput.value =
+        ledger.balance === null ? "" : String(ledger.balance);
+
+    ledgerStatus.textContent =
+        ledger.balance === null
+            ? `${ledger.name}: Balance unavailable`
+            : `${ledger.name}: ${formatBalance(ledger.balance)}`;
+});
+
+loadTallyLedgers();
 
 // --------------------------------
 // OUTPUT CONTAINER
@@ -351,34 +469,46 @@ syncBtn.addEventListener("click", async () => {
         return;
     }
 
-    const records = [
-        {
-            id: "L001",
-            name: "ABC Traders",
-            balance
-        },
-        {
-            id: "L002",
-            name: "Cash",
-            balance: 2500
-        }
-    ];
+    const selectedIndex = ledgerSelect.value;
+
+if (selectedIndex === "") {
+    syncOutput.textContent = "Please select a ledger first.";
+    return;
+}
+
+const selectedLedger = tallyLedgers[Number(selectedIndex)];
+
+if (
+    !selectedLedger ||
+    selectedLedger.balance === null
+) {
+    syncOutput.textContent =
+        "Selected ledger balance is unavailable.";
+    return;
+}
+
+const records = [
+    {
+        id: `Ledger:${selectedLedger.name}`,
+        name: selectedLedger.name,
+        balance: balance
+    }
+];
 
     syncBtn.disabled = true;
     syncOutput.textContent = "Syncing records...";
 
-    try {
-        const result = await requestAPI("/sync", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-                type: "Ledger",
-                records
-            })
-        });
-
+   try {
+    const result = await requestAPI("/sync", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+            type: "Ledger",
+            records
+        })
+    });
         lastChanges = result.changes;
         syncCompleted = true;
 
